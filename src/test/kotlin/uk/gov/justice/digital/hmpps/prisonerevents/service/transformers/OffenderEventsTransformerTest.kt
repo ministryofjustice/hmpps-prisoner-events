@@ -260,6 +260,66 @@ class OffenderEventsTransformerTest {
     }
   }
 
+  @Nested
+  inner class SentenceCalculationEvents {
+    @Test
+    fun sentenceCalculationInsertedMappedCorrectly() {
+      assertSentenceCalculationEvent(
+        "OFFENDER_SENT_CALCULATIONS-INSERTED",
+        "PRISON_API",
+        "2026-11-30T10:13:30",
+        "20261130101330.883735000",
+      )
+    }
+
+    @Test
+    fun sentenceCalculationUpdatedMappedCorrectly() {
+      assertSentenceCalculationEvent(
+        "OFFENDER_SENT_CALCULATIONS-UPDATED",
+        "DataGrip",
+        "2026-11-30T10:17:24",
+        "20261130101724.660242000",
+      )
+    }
+
+    @Test
+    fun sentenceCalculationDeletedMappedCorrectly() {
+      assertSentenceCalculationEvent(
+        "OFFENDER_SENT_CALCULATIONS-DELETED",
+        "DataGrip",
+        "2026-11-30T10:18:19",
+        "20261130101819.997056000",
+      )
+    }
+
+    private fun assertSentenceCalculationEvent(type: String, auditModule: String, timestamp: String, nomisTimestamp: String) {
+      val eventTime = LocalDateTime.parse(timestamp)
+      withCallTransformer<GenericOffenderEvent>(
+        Xtag(
+          eventType = type,
+          nomisTimestamp = eventTime,
+          content = XtagContent(
+            mapOf(
+              "p_offender_sent_calculation_id" to "5646136",
+              "p_audit_module_name" to auditModule,
+              "p_offender_book_id" to "1235707",
+              "p_nomis_timestamp" to nomisTimestamp,
+              "p_offender_id_display" to "A2365ED",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(eventType).isEqualTo(type)
+        assertThat(nomisEventType).isEqualTo(type)
+        assertThat(eventDatetime).isEqualTo(eventTime)
+        assertThat(bookingId).isEqualTo(1235707L)
+        assertThat(offenderIdDisplay).isEqualTo("A2365ED")
+        assertThat(sentenceCalculationId).isEqualTo(5646136L)
+        assertThat(auditModuleName).isEqualTo(auditModule)
+      }
+    }
+  }
+
   @Test
   fun `OFF_SENT_OASYS IsMappedTo SENTENCE_CALCULATION_DATES_CHANGED`() {
     withCallTransformer<GenericOffenderEvent>(

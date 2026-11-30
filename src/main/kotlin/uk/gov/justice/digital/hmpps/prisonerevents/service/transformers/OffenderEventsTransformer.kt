@@ -354,6 +354,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
         "OFF_SENT-UPDATED", "OFF_SENT-INSERTED", "OFF_SENT-DELETED" -> offenderSentenceEventOf(xtag)
         "OFF_SENT_CHRG-UPDATED", "OFF_SENT_CHRG-INSERTED", "OFF_SENT_CHRG-DELETED" -> offenderSentenceChargeEventOf(xtag)
         "OFF_SENT_TERM-UPDATED", "OFF_SENT_TERM-INSERTED", "OFF_SENT_TERM-DELETED" -> offenderSentenceTermEventOf(xtag)
+        "OFFENDER_SENT_CALCULATIONS-INSERTED", "OFFENDER_SENT_CALCULATIONS-UPDATED", "OFFENDER_SENT_CALCULATIONS-DELETED" -> offenderSentenceCalculationEventOf(xtag)
 
         "IWP_DOCUMENTS-INSERTED", "IWP_DOCUMENTS-UPDATED", "IWP_DOCUMENTS-DELETED" -> iwpDocumentEventOf(xtag)
 
@@ -587,6 +588,16 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     bookingId = xtag.content.p_offender_book_id?.toLong(),
     sentenceCalculationId = xtag.content.p_offender_sent_calculation_id?.toLong(),
     nomisEventType = xtag.eventType,
+  )
+
+  private fun offenderSentenceCalculationEventOf(xtag: Xtag) = GenericOffenderEvent(
+    eventType = xtag.eventType,
+    eventDatetime = xtag.nomisTimestamp,
+    bookingId = xtag.content.p_offender_book_id?.toLong(),
+    offenderIdDisplay = xtag.content.p_offender_id_display,
+    sentenceCalculationId = xtag.content.p_offender_sent_calculation_id?.toLong(),
+    nomisEventType = xtag.eventType,
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   private fun sentencingChangedEventOf(xtag: Xtag) = GenericOffenderEvent(
