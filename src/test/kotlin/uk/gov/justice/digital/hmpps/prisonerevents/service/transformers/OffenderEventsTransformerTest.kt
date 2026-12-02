@@ -82,6 +82,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.PhoneAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerActivityUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerAppointmentUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PropertyEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.ReleaseDetailsEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.RestrictionOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.ScheduledExternalMovementEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.StaffEvent
@@ -409,7 +410,7 @@ class OffenderEventsTransformerTest {
   }
 
   @Test
-  fun externalMovementAuditModuleHandlesNull() {
+  fun externalMovementAuditModuleIsNullWhenMissing() {
     val now = LocalDateTime.now()
     withCallTransformer<ExternalMovementOffenderEvent>(
       Xtag(
@@ -418,7 +419,7 @@ class OffenderEventsTransformerTest {
         content = XtagContent(mapOf()),
       ),
     ) {
-      assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+      assertThat(auditModuleName).isNull()
     }
   }
 
@@ -7991,8 +7992,8 @@ class OffenderEventsTransformerTest {
         assertThat(movementApplicationId).isEqualTo(2883190)
         assertThat(bookingId).isEqualTo(1007000)
         assertThat(offenderIdDisplay).isEqualTo("G2610GR")
-        // check missing audit module is handled
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        // check missing audit module is left null
+        assertThat(auditModuleName).isNull()
       }
     }
 
@@ -8067,8 +8068,8 @@ class OffenderEventsTransformerTest {
         assertThat(eventType).isEqualTo("MOVEMENT_APPLICATION_MULTI-DELETED")
         assertThat(movementApplicationId).isEqualTo(2883190)
         assertThat(movementApplicationMultiId).isEqualTo(245)
-        // check missing audit module is handled
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        // check missing audit module is left null
+        assertThat(auditModuleName).isNull()
       }
     }
 
@@ -8494,6 +8495,55 @@ class OffenderEventsTransformerTest {
         assertThat(offenderIdDisplay).isEqualTo("A1234BC")
         assertThat(bookingSequence).isEqualTo(1)
         assertThat(oldBookingSequence).isNull()
+      }
+    }
+  }
+
+  @Nested
+  inner class ReleaseDetailsEvents {
+    @ParameterizedTest
+    @ValueSource(strings = ["RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED"])
+    fun `RELEASE_DETAILS events are mapped`(eventType: String) {
+      val now = LocalDateTime.now()
+      withCallTransformer<ReleaseDetailsEvent>(
+        Xtag(
+          eventType = eventType,
+          nomisTimestamp = now,
+          content = XtagContent(
+            mapOf(
+              "p_audit_module_name" to "OIDADMIS",
+              "p_offender_book_id" to "12345",
+              "p_nomis_timestamp" to "20261111112142.396239000",
+              "p_offender_id_display" to "A1234BC",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(this.eventType).isEqualTo(eventType)
+        assertThat(nomisEventType).isEqualTo(eventType)
+        assertThat(eventDatetime).isEqualTo(now)
+        assertThat(bookingId).isEqualTo(12345)
+        assertThat(offenderIdDisplay).isEqualTo("A1234BC")
+        assertThat(auditModuleName).isEqualTo("OIDADMIS")
+      }
+    }
+
+    @Test
+    fun `RELEASE_DETAILS audit module name is null when missing`() {
+      withCallTransformer<ReleaseDetailsEvent>(
+        Xtag(
+          eventType = "RELEASE_DETAILS-INSERTED",
+          nomisTimestamp = LocalDateTime.now(),
+          content = XtagContent(
+            mapOf(
+              "p_offender_book_id" to "12345",
+              "p_nomis_timestamp" to "20261111112142.396239000",
+              "p_offender_id_display" to "A1234BC",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(auditModuleName).isNull()
       }
     }
   }

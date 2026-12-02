@@ -77,6 +77,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.PhoneAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerActivityUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerAppointmentUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PropertyEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.ReleaseDetailsEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.RestrictionOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.ScheduledExternalMovementEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.StaffEvent
@@ -415,6 +416,8 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
         "PRISONER_PROPERTY-INSERTED", "PRISONER_PROPERTY-UPDATED", "PRISONER_PROPERTY-DELETED" -> propertyEventOf(xtag)
 
         "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED", "BOOKING_STATUS-DELETED" -> bookingStatusEventOf(xtag)
+
+        "RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED" -> releaseDetailsEventOf(xtag)
 
         else -> OffenderEvent(
           eventType = xtag.eventType,
@@ -961,7 +964,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     nomisEventType = xtag.eventType,
     recordInserted = xtag.content.p_insert_flag?.equals("Y"),
     recordDeleted = xtag.content.p_delete_flag?.equals("Y"),
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   private fun offenderMovementDischargeEventOf(xtag: Xtag) = GenericOffenderEvent(
@@ -1842,7 +1845,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     movementApplicationId = xtag.content.p_offender_movement_app_id!!.toLong(),
   )
 
@@ -1850,7 +1853,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventType = xtag.eventType,
     nomisEventType = xtag.eventType,
     eventDatetime = xtag.nomisTimestamp,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     movementApplicationId = xtag.content.p_offender_movement_app_id!!.toLong(),
     movementApplicationMultiId = xtag.content.p_off_movement_apps_multi_id!!.toLong(),
   )
@@ -1861,7 +1864,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display!!,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     eventId = xtag.content.p_event_id!!.toLong(),
     eventMovementType = xtag.content.p_event_type!!,
     directionCode = xtag.content.p_direction_code!!,
@@ -1873,7 +1876,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display!!,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     eventId = xtag.content.p_event_id!!.toLong(),
   )
 
@@ -1940,9 +1943,18 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display!!,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     bookingSequence = xtag.content.p_booking_seq!!.toInt(),
     oldBookingSequence = xtag.content.p_old_booking_seq?.toInt(),
+  )
+
+  private fun releaseDetailsEventOf(xtag: Xtag) = ReleaseDetailsEvent(
+    eventType = xtag.eventType,
+    nomisEventType = xtag.eventType,
+    eventDatetime = xtag.nomisTimestamp,
+    bookingId = xtag.content.p_offender_book_id!!.toLong(),
+    offenderIdDisplay = xtag.content.p_offender_id_display!!,
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   companion object {
