@@ -410,7 +410,7 @@ class OffenderEventsTransformerTest {
   }
 
   @Test
-  fun externalMovementAuditModuleHandlesNull() {
+  fun externalMovementAuditModuleIsNullWhenMissing() {
     val now = LocalDateTime.now()
     withCallTransformer<ExternalMovementOffenderEvent>(
       Xtag(
@@ -419,7 +419,7 @@ class OffenderEventsTransformerTest {
         content = XtagContent(mapOf()),
       ),
     ) {
-      assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+      assertThat(auditModuleName).isNull()
     }
   }
 
@@ -7992,8 +7992,8 @@ class OffenderEventsTransformerTest {
         assertThat(movementApplicationId).isEqualTo(2883190)
         assertThat(bookingId).isEqualTo(1007000)
         assertThat(offenderIdDisplay).isEqualTo("G2610GR")
-        // check missing audit module is handled
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        // check missing audit module is left null
+        assertThat(auditModuleName).isNull()
       }
     }
 
@@ -8068,8 +8068,8 @@ class OffenderEventsTransformerTest {
         assertThat(eventType).isEqualTo("MOVEMENT_APPLICATION_MULTI-DELETED")
         assertThat(movementApplicationId).isEqualTo(2883190)
         assertThat(movementApplicationMultiId).isEqualTo(245)
-        // check missing audit module is handled
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        // check missing audit module is left null
+        assertThat(auditModuleName).isNull()
       }
     }
 
@@ -8529,7 +8529,7 @@ class OffenderEventsTransformerTest {
     }
 
     @Test
-    fun `RELEASE_DETAILS audit module name defaults when missing`() {
+    fun `RELEASE_DETAILS audit module name is null when missing`() {
       withCallTransformer<ReleaseDetailsEvent>(
         Xtag(
           eventType = "RELEASE_DETAILS-INSERTED",
@@ -8543,7 +8543,7 @@ class OffenderEventsTransformerTest {
           ),
         ),
       ) {
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        assertThat(auditModuleName).isNull()
       }
     }
   }
