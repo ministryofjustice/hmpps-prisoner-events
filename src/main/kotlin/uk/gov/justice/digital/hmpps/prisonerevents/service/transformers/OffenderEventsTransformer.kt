@@ -77,6 +77,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.PhoneAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerActivityUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerAppointmentUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PropertyEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.ReleaseDetailsEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.RestrictionOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.ScheduledExternalMovementEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.StaffEvent
@@ -415,6 +416,8 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
         "PRISONER_PROPERTY-INSERTED", "PRISONER_PROPERTY-UPDATED", "PRISONER_PROPERTY-DELETED" -> propertyEventOf(xtag)
 
         "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED", "BOOKING_STATUS-DELETED" -> bookingStatusEventOf(xtag)
+
+        "RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED" -> releaseDetailsEventOf(xtag)
 
         else -> OffenderEvent(
           eventType = xtag.eventType,
@@ -1943,6 +1946,15 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
     bookingSequence = xtag.content.p_booking_seq!!.toInt(),
     oldBookingSequence = xtag.content.p_old_booking_seq?.toInt(),
+  )
+
+  private fun releaseDetailsEventOf(xtag: Xtag) = ReleaseDetailsEvent(
+    eventType = xtag.eventType,
+    nomisEventType = xtag.eventType,
+    eventDatetime = xtag.nomisTimestamp,
+    bookingId = xtag.content.p_offender_book_id!!.toLong(),
+    offenderIdDisplay = xtag.content.p_offender_id_display!!,
+    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
   )
 
   companion object {

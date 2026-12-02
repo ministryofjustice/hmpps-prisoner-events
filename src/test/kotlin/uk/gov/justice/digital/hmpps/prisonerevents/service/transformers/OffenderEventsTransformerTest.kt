@@ -82,6 +82,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.PhoneAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerActivityUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerAppointmentUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PropertyEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.ReleaseDetailsEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.RestrictionOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.ScheduledExternalMovementEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.StaffEvent
@@ -8494,6 +8495,55 @@ class OffenderEventsTransformerTest {
         assertThat(offenderIdDisplay).isEqualTo("A1234BC")
         assertThat(bookingSequence).isEqualTo(1)
         assertThat(oldBookingSequence).isNull()
+      }
+    }
+  }
+
+  @Nested
+  inner class ReleaseDetailsEvents {
+    @ParameterizedTest
+    @ValueSource(strings = ["RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED"])
+    fun `RELEASE_DETAILS events are mapped`(eventType: String) {
+      val now = LocalDateTime.now()
+      withCallTransformer<ReleaseDetailsEvent>(
+        Xtag(
+          eventType = eventType,
+          nomisTimestamp = now,
+          content = XtagContent(
+            mapOf(
+              "p_audit_module_name" to "OIDADMIS",
+              "p_offender_book_id" to "12345",
+              "p_nomis_timestamp" to "20261111112142.396239000",
+              "p_offender_id_display" to "A1234BC",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(this.eventType).isEqualTo(eventType)
+        assertThat(nomisEventType).isEqualTo(eventType)
+        assertThat(eventDatetime).isEqualTo(now)
+        assertThat(bookingId).isEqualTo(12345)
+        assertThat(offenderIdDisplay).isEqualTo("A1234BC")
+        assertThat(auditModuleName).isEqualTo("OIDADMIS")
+      }
+    }
+
+    @Test
+    fun `RELEASE_DETAILS audit module name defaults when missing`() {
+      withCallTransformer<ReleaseDetailsEvent>(
+        Xtag(
+          eventType = "RELEASE_DETAILS-INSERTED",
+          nomisTimestamp = LocalDateTime.now(),
+          content = XtagContent(
+            mapOf(
+              "p_offender_book_id" to "12345",
+              "p_nomis_timestamp" to "20261111112142.396239000",
+              "p_offender_id_display" to "A1234BC",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
       }
     }
   }
