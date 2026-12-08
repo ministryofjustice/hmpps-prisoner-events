@@ -415,7 +415,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
 
         "PRISONER_PROPERTY-INSERTED", "PRISONER_PROPERTY-UPDATED", "PRISONER_PROPERTY-DELETED" -> propertyEventOf(xtag)
 
-        "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED", "BOOKING_STATUS-DELETED" -> bookingStatusEventOf(xtag)
+        "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED" -> bookingStatusEventOf(xtag)
 
         "RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED" -> releaseDetailsEventOf(xtag)
 

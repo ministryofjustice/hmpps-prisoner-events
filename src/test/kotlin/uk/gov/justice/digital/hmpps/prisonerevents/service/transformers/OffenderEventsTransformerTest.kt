@@ -8469,34 +8469,6 @@ class OffenderEventsTransformerTest {
         assertThat(oldBookingSequence).isEqualTo(2)
       }
     }
-
-    @Test
-    fun `BOOKING_STATUS-DELETED is mapped`() {
-      val now = LocalDateTime.now()
-      withCallTransformer<BookingStatusEvent>(
-        Xtag(
-          eventType = "BOOKING_STATUS-DELETED",
-          nomisTimestamp = now,
-          content = XtagContent(
-            mapOf(
-              "p_booking_seq" to "1",
-              "p_audit_module_name" to "OIDADMIS",
-              "p_offender_book_id" to "12345",
-              "p_nomis_timestamp" to "20261111112142.396239000",
-              "p_offender_id_display" to "A1234BC",
-            ),
-          ),
-        ),
-      ) {
-        assertThat(eventType).isEqualTo("BOOKING_STATUS-DELETED")
-        assertThat(auditModuleName).isEqualTo("OIDADMIS")
-        assertThat(eventDatetime).isEqualTo(now)
-        assertThat(bookingId).isEqualTo(12345)
-        assertThat(offenderIdDisplay).isEqualTo("A1234BC")
-        assertThat(bookingSequence).isEqualTo(1)
-        assertThat(oldBookingSequence).isNull()
-      }
-    }
   }
 
   @Nested
