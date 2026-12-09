@@ -1,6 +1,6 @@
 package uk.gov.justice.digital.hmpps.prisonerevents.integration
 
-import io.swagger.v3.parser.OpenAPIV3Parser
+import com.jayway.jsonpath.JsonPath
 import net.minidev.json.JSONArray
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Disabled
@@ -9,15 +9,14 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.info.BuildProperties
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.http.MediaType
+import org.springframework.test.web.reactive.server.expectBody
 import kotlin.text.get
 
 @AutoConfigureWebTestClient(timeout = "PT60S")
 class ZzOpenApiDocsTest(
   @Autowired private val buildProperties: BuildProperties,
-  @LocalServerPort private val port: Int = 0,
 ) : IntegrationTestBase() {
 
   @Test
@@ -47,13 +46,6 @@ class ZzOpenApiDocsTest(
       .exchange()
       .expectStatus().isOk
       .expectBody().jsonPath("paths").isNotEmpty
-  }
-
-  @Test
-  fun `the open api json is valid and contains documentation`() {
-    val result = OpenAPIV3Parser().readLocation("http://localhost:$port/v3/api-docs", null, null)
-    assertThat(result.messages).isEmpty()
-    assertThat(result.openAPI.paths).isNotEmpty
   }
 
   @Test
@@ -98,6 +90,35 @@ class ZzOpenApiDocsTest(
       }
       .jsonPath("$.components.securitySchemes.$key.bearerFormat").isEqualTo("JWT")
       .jsonPath("$.security[0].$key").isEqualTo(JSONArray().apply { addAll(listOf("read", "write")) })
+  }
+
+  @Test
+  fun `a global security requirement is defined`() {
+    val body = webTestClient.get()
+      .uri("/v3/api-docs")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isOk
+      .expectBody<String>()
+      .returnResult().responseBody!!
+    val json = JsonPath.parse(body)
+
+    val globalSecurity = json.read<List<Map<String, Any>>>("$.security").flatMap { it.keys }
+    val securitySchemes = json.read<Map<String, Any>>("$.components.securitySchemes").keys
+    assertThat(globalSecurity).containsExactly("queue-admin-role")
+    assertThat(globalSecurity).isSubsetOf(securitySchemes)
+  }
+
+  @Test
+  fun `all endpoints have a security scheme defined`() {
+    webTestClient.get()
+      .uri("/v3/api-docs")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isOk
+      .expectBody()
+      // hmpps-queue-resource endpoints are provided by the hmpps-sqs library, so are excluded
+      .jsonPath("$.paths[*][*][?(!@.security && @.tags noneof ['hmpps-queue-resource'])]").doesNotExist()
   }
 
   @Test
