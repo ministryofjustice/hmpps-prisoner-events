@@ -39,6 +39,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.HealthEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.IWPDocumentOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.InternetAddressAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.LaaAdministratorEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.LaaGeneralUserEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.LanguageEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.MilitaryEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.MovementApplicationEvent
@@ -76,6 +77,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.PhoneAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerActivityUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerAppointmentUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PropertyEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.ReleaseDetailsEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.RestrictionOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.ScheduledExternalMovementEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.StaffEvent
@@ -353,6 +355,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
         "OFF_SENT-UPDATED", "OFF_SENT-INSERTED", "OFF_SENT-DELETED" -> offenderSentenceEventOf(xtag)
         "OFF_SENT_CHRG-UPDATED", "OFF_SENT_CHRG-INSERTED", "OFF_SENT_CHRG-DELETED" -> offenderSentenceChargeEventOf(xtag)
         "OFF_SENT_TERM-UPDATED", "OFF_SENT_TERM-INSERTED", "OFF_SENT_TERM-DELETED" -> offenderSentenceTermEventOf(xtag)
+        "OFFENDER_SENT_CALCULATIONS-INSERTED", "OFFENDER_SENT_CALCULATIONS-UPDATED", "OFFENDER_SENT_CALCULATIONS-DELETED" -> offenderSentenceCalculationEventOf(xtag)
 
         "IWP_DOCUMENTS-INSERTED", "IWP_DOCUMENTS-UPDATED", "IWP_DOCUMENTS-DELETED" -> iwpDocumentEventOf(xtag)
 
@@ -403,15 +406,18 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
         "AGENCY_VISIT_SLOTS-INSERTED", "AGENCY_VISIT_SLOTS-UPDATED", "AGENCY_VISIT_SLOTS-DELETED" -> agencyVisitSlotsEventOf(xtag)
 
         "STAFF_MEMBERS-INSERTED", "STAFF_MEMBERS-UPDATED", "STAFF_MEMBERS-DELETED" -> staffEventOf(xtag)
-        "STAFF_USER_ACCOUNTS-INSERTED", "STAFF_USER_ACCOUNTS-UPDATED", "STAFF_USER_ACCOUNTS-DELETED" -> staffUserAccountEventOf(xtag)
+        "STAFF_USER_ACCOUNTS-INSERTED", "STAFF_USER_ACCOUNTS-UPDATED", "STAFF_USER_ACCOUNTS-DELETED", "STAFF_USER_ACCOUNTS-LOCKED", "STAFF_USER_ACCOUNTS-UNLOCKED" -> staffUserAccountEventOf(xtag)
         "INTERNET_ADDRESSES_STAFF-INSERTED", "INTERNET_ADDRESSES_STAFF-UPDATED", "INTERNET_ADDRESSES_STAFF-DELETED" -> staffInternetAddressEventOf(xtag)
         "USER_ACCESSIBLE_CASELOADS-INSERTED", "USER_ACCESSIBLE_CASELOADS-DELETED" -> userAccessibleCaseloadEventOf(xtag)
         "USER_CASELOAD_ROLES-INSERTED", "USER_CASELOAD_ROLES-DELETED" -> userCaseloadRoleEventOf(xtag)
         "LAA_ADMINISTRATORS-INSERTED", "LAA_ADMINISTRATORS-UPDATED" -> laaAdministratorsEventOf(xtag)
+        "LAA_GENERAL_USERS-INSERTED", "LAA_GENERAL_USERS-UPDATED", "LAA_GENERAL_USERS-DELETED" -> laaGeneralUsersEventOf(xtag)
 
         "PRISONER_PROPERTY-INSERTED", "PRISONER_PROPERTY-UPDATED", "PRISONER_PROPERTY-DELETED" -> propertyEventOf(xtag)
 
-        "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED", "BOOKING_STATUS-DELETED" -> bookingStatusEventOf(xtag)
+        "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED" -> bookingStatusEventOf(xtag)
+
+        "RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED" -> releaseDetailsEventOf(xtag)
 
         else -> OffenderEvent(
           eventType = xtag.eventType,
@@ -585,6 +591,16 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     bookingId = xtag.content.p_offender_book_id?.toLong(),
     sentenceCalculationId = xtag.content.p_offender_sent_calculation_id?.toLong(),
     nomisEventType = xtag.eventType,
+  )
+
+  private fun offenderSentenceCalculationEventOf(xtag: Xtag) = GenericOffenderEvent(
+    eventType = xtag.eventType,
+    eventDatetime = xtag.nomisTimestamp,
+    bookingId = xtag.content.p_offender_book_id?.toLong(),
+    offenderIdDisplay = xtag.content.p_offender_id_display,
+    sentenceCalculationId = xtag.content.p_offender_sent_calculation_id?.toLong(),
+    nomisEventType = xtag.eventType,
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   private fun sentencingChangedEventOf(xtag: Xtag) = GenericOffenderEvent(
@@ -948,7 +964,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     nomisEventType = xtag.eventType,
     recordInserted = xtag.content.p_insert_flag?.equals("Y"),
     recordDeleted = xtag.content.p_delete_flag?.equals("Y"),
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   private fun offenderMovementDischargeEventOf(xtag: Xtag) = GenericOffenderEvent(
@@ -1046,6 +1062,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     offenderId = xtag.content.p_offender_id?.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display,
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   private fun offenderIdentifyingMarksUpdatedOf(xtag: Xtag) = OffenderIdentifyingMarksEvent(
@@ -1718,6 +1735,15 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     auditModuleName = xtag.content.p_audit_module_name ?: EMPTY_AUDIT_MODULE,
     nomisEventType = xtag.eventType,
   )
+  private fun laaGeneralUsersEventOf(xtag: Xtag) = LaaGeneralUserEvent(
+    eventType = xtag.eventType,
+    eventDatetime = xtag.nomisTimestamp,
+    staffId = xtag.content.p_staff_id!!.toLong(),
+    username = xtag.content.p_username!!,
+    caseloadId = xtag.content.p_local_authority_code!!,
+    auditModuleName = xtag.content.p_audit_module_name ?: EMPTY_AUDIT_MODULE,
+    nomisEventType = xtag.eventType,
+  )
 
   /*
    * When an offender marks image is uploaded to NOMIS the following happens:
@@ -1819,7 +1845,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     movementApplicationId = xtag.content.p_offender_movement_app_id!!.toLong(),
   )
 
@@ -1827,7 +1853,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventType = xtag.eventType,
     nomisEventType = xtag.eventType,
     eventDatetime = xtag.nomisTimestamp,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     movementApplicationId = xtag.content.p_offender_movement_app_id!!.toLong(),
     movementApplicationMultiId = xtag.content.p_off_movement_apps_multi_id!!.toLong(),
   )
@@ -1838,7 +1864,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display!!,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     eventId = xtag.content.p_event_id!!.toLong(),
     eventMovementType = xtag.content.p_event_type!!,
     directionCode = xtag.content.p_direction_code!!,
@@ -1850,7 +1876,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display!!,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     eventId = xtag.content.p_event_id!!.toLong(),
   )
 
@@ -1917,9 +1943,18 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
     offenderIdDisplay = xtag.content.p_offender_id_display!!,
-    auditModuleName = xtag.content.p_audit_module_name ?: "UNKNOWN_MODULE",
+    auditModuleName = xtag.content.p_audit_module_name,
     bookingSequence = xtag.content.p_booking_seq!!.toInt(),
     oldBookingSequence = xtag.content.p_old_booking_seq?.toInt(),
+  )
+
+  private fun releaseDetailsEventOf(xtag: Xtag) = ReleaseDetailsEvent(
+    eventType = xtag.eventType,
+    nomisEventType = xtag.eventType,
+    eventDatetime = xtag.nomisTimestamp,
+    bookingId = xtag.content.p_offender_book_id!!.toLong(),
+    offenderIdDisplay = xtag.content.p_offender_id_display!!,
+    auditModuleName = xtag.content.p_audit_module_name,
   )
 
   companion object {

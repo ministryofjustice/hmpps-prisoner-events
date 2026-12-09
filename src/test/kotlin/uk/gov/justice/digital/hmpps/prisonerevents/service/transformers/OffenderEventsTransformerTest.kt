@@ -44,6 +44,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.HealthEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.IWPDocumentOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.InternetAddressAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.LaaAdministratorEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.LaaGeneralUserEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.LanguageEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.MilitaryEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.MovementApplicationEvent
@@ -81,6 +82,7 @@ import uk.gov.justice.digital.hmpps.prisonerevents.model.PhoneAgencyEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerActivityUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PrisonerAppointmentUpdateEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.PropertyEvent
+import uk.gov.justice.digital.hmpps.prisonerevents.model.ReleaseDetailsEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.RestrictionOffenderEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.ScheduledExternalMovementEvent
 import uk.gov.justice.digital.hmpps.prisonerevents.model.StaffEvent
@@ -259,6 +261,66 @@ class OffenderEventsTransformerTest {
     }
   }
 
+  @Nested
+  inner class SentenceCalculationEvents {
+    @Test
+    fun sentenceCalculationInsertedMappedCorrectly() {
+      assertSentenceCalculationEvent(
+        "OFFENDER_SENT_CALCULATIONS-INSERTED",
+        "PRISON_API",
+        "2026-11-30T10:13:30",
+        "20261130101330.883735000",
+      )
+    }
+
+    @Test
+    fun sentenceCalculationUpdatedMappedCorrectly() {
+      assertSentenceCalculationEvent(
+        "OFFENDER_SENT_CALCULATIONS-UPDATED",
+        "DataGrip",
+        "2026-11-30T10:17:24",
+        "20261130101724.660242000",
+      )
+    }
+
+    @Test
+    fun sentenceCalculationDeletedMappedCorrectly() {
+      assertSentenceCalculationEvent(
+        "OFFENDER_SENT_CALCULATIONS-DELETED",
+        "DataGrip",
+        "2026-11-30T10:18:19",
+        "20261130101819.997056000",
+      )
+    }
+
+    private fun assertSentenceCalculationEvent(type: String, auditModule: String, timestamp: String, nomisTimestamp: String) {
+      val eventTime = LocalDateTime.parse(timestamp)
+      withCallTransformer<GenericOffenderEvent>(
+        Xtag(
+          eventType = type,
+          nomisTimestamp = eventTime,
+          content = XtagContent(
+            mapOf(
+              "p_offender_sent_calculation_id" to "5646136",
+              "p_audit_module_name" to auditModule,
+              "p_offender_book_id" to "1235707",
+              "p_nomis_timestamp" to nomisTimestamp,
+              "p_offender_id_display" to "A2365ED",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(eventType).isEqualTo(type)
+        assertThat(nomisEventType).isEqualTo(type)
+        assertThat(eventDatetime).isEqualTo(eventTime)
+        assertThat(bookingId).isEqualTo(1235707L)
+        assertThat(offenderIdDisplay).isEqualTo("A2365ED")
+        assertThat(sentenceCalculationId).isEqualTo(5646136L)
+        assertThat(auditModuleName).isEqualTo(auditModule)
+      }
+    }
+  }
+
   @Test
   fun `OFF_SENT_OASYS IsMappedTo SENTENCE_CALCULATION_DATES_CHANGED`() {
     withCallTransformer<GenericOffenderEvent>(
@@ -348,7 +410,7 @@ class OffenderEventsTransformerTest {
   }
 
   @Test
-  fun externalMovementAuditModuleHandlesNull() {
+  fun externalMovementAuditModuleIsNullWhenMissing() {
     val now = LocalDateTime.now()
     withCallTransformer<ExternalMovementOffenderEvent>(
       Xtag(
@@ -357,7 +419,7 @@ class OffenderEventsTransformerTest {
         content = XtagContent(mapOf()),
       ),
     ) {
-      assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+      assertThat(auditModuleName).isNull()
     }
   }
 
@@ -7037,7 +7099,7 @@ class OffenderEventsTransformerTest {
   @Nested
   inner class StaffUserAccountsEvents {
     @ParameterizedTest
-    @ValueSource(strings = ["STAFF_USER_ACCOUNTS-INSERTED", "STAFF_USER_ACCOUNTS-UPDATED", "STAFF_USER_ACCOUNTS-DELETED"])
+    @ValueSource(strings = ["STAFF_USER_ACCOUNTS-INSERTED", "STAFF_USER_ACCOUNTS-UPDATED", "STAFF_USER_ACCOUNTS-DELETED", "STAFF_USER_ACCOUNTS-LOCKED", "STAFF_USER_ACCOUNTS-UNLOCKED"])
     fun `events mapped correctly`(eventType: String) {
       val now = LocalDateTime.now()
       withCallTransformer<StaffUserAccountEvent>(
@@ -7165,6 +7227,37 @@ class OffenderEventsTransformerTest {
     fun `events mapped correctly`(eventType: String) {
       val now = LocalDateTime.now()
       withCallTransformer<LaaAdministratorEvent>(
+        Xtag(
+          eventType = eventType,
+          nomisTimestamp = now,
+          content = XtagContent(
+            mapOf(
+              "p_staff_id" to "4730074",
+              "p_username" to "FRED_ADM",
+              "p_local_authority_code" to "ASI",
+              "p_audit_module_name" to "module_name",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(eventType).isEqualTo(eventType)
+        assertThat(staffId).isEqualTo(4730074)
+        assertThat(username).isEqualTo("FRED_ADM")
+        assertThat(caseloadId).isEqualTo("ASI")
+        assertThat(nomisEventType).isEqualTo(eventType)
+        assertThat(auditModuleName).isEqualTo("module_name")
+      }
+    }
+  }
+
+  @Nested
+  inner class LaaGeneralUserEvents {
+
+    @ParameterizedTest
+    @ValueSource(strings = ["LAA_GENERAL_USERS-INSERTED", "LAA_GENERAL_USERS-UPDATED", "LAA_GENERAL_USERS-DELETED"])
+    fun `events mapped correctly`(eventType: String) {
+      val now = LocalDateTime.now()
+      withCallTransformer<LaaGeneralUserEvent>(
         Xtag(
           eventType = eventType,
           nomisTimestamp = now,
@@ -7899,8 +7992,8 @@ class OffenderEventsTransformerTest {
         assertThat(movementApplicationId).isEqualTo(2883190)
         assertThat(bookingId).isEqualTo(1007000)
         assertThat(offenderIdDisplay).isEqualTo("G2610GR")
-        // check missing audit module is handled
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        // check missing audit module is left null
+        assertThat(auditModuleName).isNull()
       }
     }
 
@@ -7975,8 +8068,8 @@ class OffenderEventsTransformerTest {
         assertThat(eventType).isEqualTo("MOVEMENT_APPLICATION_MULTI-DELETED")
         assertThat(movementApplicationId).isEqualTo(2883190)
         assertThat(movementApplicationMultiId).isEqualTo(245)
-        // check missing audit module is handled
-        assertThat(auditModuleName).isEqualTo("UNKNOWN_MODULE")
+        // check missing audit module is left null
+        assertThat(auditModuleName).isNull()
       }
     }
 
@@ -8376,17 +8469,20 @@ class OffenderEventsTransformerTest {
         assertThat(oldBookingSequence).isEqualTo(2)
       }
     }
+  }
 
-    @Test
-    fun `BOOKING_STATUS-DELETED is mapped`() {
+  @Nested
+  inner class ReleaseDetailsEvents {
+    @ParameterizedTest
+    @ValueSource(strings = ["RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED"])
+    fun `RELEASE_DETAILS events are mapped`(eventType: String) {
       val now = LocalDateTime.now()
-      withCallTransformer<BookingStatusEvent>(
+      withCallTransformer<ReleaseDetailsEvent>(
         Xtag(
-          eventType = "BOOKING_STATUS-DELETED",
+          eventType = eventType,
           nomisTimestamp = now,
           content = XtagContent(
             mapOf(
-              "p_booking_seq" to "1",
               "p_audit_module_name" to "OIDADMIS",
               "p_offender_book_id" to "12345",
               "p_nomis_timestamp" to "20261111112142.396239000",
@@ -8395,13 +8491,31 @@ class OffenderEventsTransformerTest {
           ),
         ),
       ) {
-        assertThat(eventType).isEqualTo("BOOKING_STATUS-DELETED")
-        assertThat(auditModuleName).isEqualTo("OIDADMIS")
+        assertThat(this.eventType).isEqualTo(eventType)
+        assertThat(nomisEventType).isEqualTo(eventType)
         assertThat(eventDatetime).isEqualTo(now)
         assertThat(bookingId).isEqualTo(12345)
         assertThat(offenderIdDisplay).isEqualTo("A1234BC")
-        assertThat(bookingSequence).isEqualTo(1)
-        assertThat(oldBookingSequence).isNull()
+        assertThat(auditModuleName).isEqualTo("OIDADMIS")
+      }
+    }
+
+    @Test
+    fun `RELEASE_DETAILS audit module name is null when missing`() {
+      withCallTransformer<ReleaseDetailsEvent>(
+        Xtag(
+          eventType = "RELEASE_DETAILS-INSERTED",
+          nomisTimestamp = LocalDateTime.now(),
+          content = XtagContent(
+            mapOf(
+              "p_offender_book_id" to "12345",
+              "p_nomis_timestamp" to "20261111112142.396239000",
+              "p_offender_id_display" to "A1234BC",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(auditModuleName).isNull()
       }
     }
   }

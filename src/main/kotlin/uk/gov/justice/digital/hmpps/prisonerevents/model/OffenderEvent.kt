@@ -1085,6 +1085,21 @@ class LaaAdministratorEvent(
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
+class LaaGeneralUserEvent(
+  eventType: String?,
+  eventDatetime: LocalDateTime?,
+  nomisEventType: String?,
+  val auditModuleName: String,
+  val staffId: Long,
+  val username: String,
+  val caseloadId: String,
+) : OffenderEvent(
+  eventType = eventType,
+  eventDatetime = eventDatetime,
+  nomisEventType = nomisEventType,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
 class OffenderFixedTermRecallEvent(
   eventType: String?,
   eventDatetime: LocalDateTime?,
@@ -1523,6 +1538,22 @@ class BookingStatusEvent(
   offenderIdDisplay: String?,
   val bookingSequence: Int,
   val oldBookingSequence: Int?,
+  val auditModuleName: String?,
+) : OffenderEvent(
+  eventType = eventType,
+  eventDatetime = eventDatetime,
+  nomisEventType = nomisEventType,
+  bookingId = bookingId,
+  offenderIdDisplay = offenderIdDisplay,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+class ReleaseDetailsEvent(
+  eventType: String?,
+  eventDatetime: LocalDateTime?,
+  nomisEventType: String?,
+  bookingId: Long?,
+  offenderIdDisplay: String?,
   val auditModuleName: String?,
 ) : OffenderEvent(
   eventType = eventType,
