@@ -321,6 +321,55 @@ class OffenderEventsTransformerTest {
     }
   }
 
+  @Nested
+  inner class OffenderImprisonStatusEvents {
+    @Test
+    fun offenderImprisonStatusInsertedMappedCorrectly() {
+      assertOffenderImprisonStatusEvent("OFFENDER_IMPRISON_STATUSES-INSERTED")
+    }
+
+    @Test
+    fun offenderImprisonStatusUpdatedMappedCorrectly() {
+      assertOffenderImprisonStatusEvent("OFFENDER_IMPRISON_STATUSES-UPDATED")
+    }
+
+    @Test
+    fun offenderImprisonStatusDeletedMappedCorrectly() {
+      assertOffenderImprisonStatusEvent("OFFENDER_IMPRISON_STATUSES-DELETED")
+    }
+
+    private fun assertOffenderImprisonStatusEvent(type: String) {
+      val eventTime = LocalDateTime.parse("2026-12-10T11:13:30")
+      withCallTransformer<GenericOffenderEvent>(
+        Xtag(
+          eventType = type,
+          nomisTimestamp = eventTime,
+          content = XtagContent(
+            mapOf(
+              "p_agy_loc_id" to "LEI",
+              "p_imprison_status_seq" to "3",
+              "p_audit_module_name" to "DPS_SYNCHRONISATION",
+              "p_offender_book_id" to "1245654",
+              "p_imprisonment_status" to "SENT03",
+              "p_nomis_timestamp" to "20261210111330.222438000",
+              "p_offender_id_display" to "A2586EE",
+            ),
+          ),
+        ),
+      ) {
+        assertThat(eventType).isEqualTo(type)
+        assertThat(nomisEventType).isEqualTo(type)
+        assertThat(eventDatetime).isEqualTo(eventTime)
+        assertThat(bookingId).isEqualTo(1245654L)
+        assertThat(offenderIdDisplay).isEqualTo("A2586EE")
+        assertThat(imprisonmentStatusSeq).isEqualTo(3L)
+        assertThat(imprisonmentStatus).isEqualTo("SENT03")
+        assertThat(agencyLocationId).isEqualTo("LEI")
+        assertThat(auditModuleName).isEqualTo("DPS_SYNCHRONISATION")
+      }
+    }
+  }
+
   @Test
   fun `OFF_SENT_OASYS IsMappedTo SENTENCE_CALCULATION_DATES_CHANGED`() {
     withCallTransformer<GenericOffenderEvent>(
