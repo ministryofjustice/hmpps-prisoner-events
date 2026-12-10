@@ -1586,6 +1586,7 @@ class GenericOffenderEvent(
   val sanctionSeq: Long? = null,
   val movementSeq: Long? = null,
   val imprisonmentStatusSeq: Long? = null,
+  val imprisonmentStatus: String? = null,
   val caseNoteId: Long? = null,
   val agencyLocationId: String? = null,
   val riskPredictorId: Long? = null,

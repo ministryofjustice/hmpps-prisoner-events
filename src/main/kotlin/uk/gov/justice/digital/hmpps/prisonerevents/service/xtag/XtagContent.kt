@@ -24,6 +24,7 @@ class XtagContent(private val map: Map<String, String>) {
   val p_review_level_sup_type by m
   val p_evaluation_result_code by m
   val p_imprison_status_seq by m
+  val p_imprisonment_status by m
   val p_sentence_seq by m
   val p_term_seq by m
   val p_result_seq by m
