@@ -8523,43 +8523,50 @@ class OffenderEventsTransformerTest {
   @Nested
   inner class ReleaseDetailsEvents {
     @ParameterizedTest
-    @ValueSource(strings = ["RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED"])
-    fun `RELEASE_DETAILS events are mapped`(eventType: String) {
+    @CsvSource(
+      "OFFENDER_RELEASE_DETAILS-INSERTED,RELEASE_DETAILS-INSERTED",
+      "OFFENDER_RELEASE_DETAILS-UPDATED,RELEASE_DETAILS-UPDATED",
+      "OFFENDER_RELEASE_DETAILS-DELETED,RELEASE_DETAILS-DELETED",
+    )
+    fun `OFFENDER_RELEASE_DETAILS events are mapped`(xtagEventType: String, expectedEventType: String) {
       val now = LocalDateTime.now()
       withCallTransformer<ReleaseDetailsEvent>(
         Xtag(
-          eventType = eventType,
+          eventType = xtagEventType,
           nomisTimestamp = now,
           content = XtagContent(
             mapOf(
-              "p_audit_module_name" to "OIDADMIS",
+              "p_movement_type" to "REL",
+              "p_event_id" to "623796977",
+              "p_verified_flag" to "N",
+              "p_audit_module_name" to "OIDRELSC",
+              "p_event_status" to "SCH",
+              "p_auto_release_date" to "2027-03-22 00:00",
               "p_offender_book_id" to "12345",
-              "p_nomis_timestamp" to "20261111112142.396239000",
-              "p_offender_id_display" to "A1234BC",
+              "p_nomis_timestamp" to "20261221150416.601518000",
             ),
           ),
         ),
       ) {
-        assertThat(this.eventType).isEqualTo(eventType)
-        assertThat(nomisEventType).isEqualTo(eventType)
+        assertThat(eventType).isEqualTo(expectedEventType)
+        assertThat(nomisEventType).isEqualTo(xtagEventType)
         assertThat(eventDatetime).isEqualTo(now)
         assertThat(bookingId).isEqualTo(12345)
-        assertThat(offenderIdDisplay).isEqualTo("A1234BC")
-        assertThat(auditModuleName).isEqualTo("OIDADMIS")
+        assertThat(offenderIdDisplay).isNull()
+        assertThat(auditModuleName).isEqualTo("OIDRELSC")
       }
     }
 
     @Test
-    fun `RELEASE_DETAILS audit module name is null when missing`() {
+    fun `OFFENDER_RELEASE_DETAILS audit module name is null when missing`() {
       withCallTransformer<ReleaseDetailsEvent>(
         Xtag(
-          eventType = "RELEASE_DETAILS-INSERTED",
+          eventType = "OFFENDER_RELEASE_DETAILS-INSERTED",
           nomisTimestamp = LocalDateTime.now(),
           content = XtagContent(
             mapOf(
               "p_offender_book_id" to "12345",
               "p_nomis_timestamp" to "20261111112142.396239000",
-              "p_offender_id_display" to "A1234BC",
             ),
           ),
         ),
