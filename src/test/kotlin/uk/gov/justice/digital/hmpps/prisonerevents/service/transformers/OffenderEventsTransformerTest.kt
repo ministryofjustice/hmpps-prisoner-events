@@ -8523,12 +8523,8 @@ class OffenderEventsTransformerTest {
   @Nested
   inner class ReleaseDetailsEvents {
     @ParameterizedTest
-    @CsvSource(
-      "OFFENDER_RELEASE_DETAILS-INSERTED,RELEASE_DETAILS-INSERTED",
-      "OFFENDER_RELEASE_DETAILS-UPDATED,RELEASE_DETAILS-UPDATED",
-      "OFFENDER_RELEASE_DETAILS-DELETED,RELEASE_DETAILS-DELETED",
-    )
-    fun `OFFENDER_RELEASE_DETAILS events are mapped`(xtagEventType: String, expectedEventType: String) {
+    @ValueSource(strings = ["OFFENDER_RELEASE_DETAILS-INSERTED", "OFFENDER_RELEASE_DETAILS-UPDATED", "OFFENDER_RELEASE_DETAILS-DELETED"])
+    fun `OFFENDER_RELEASE_DETAILS events are mapped`(xtagEventType: String) {
       val now = LocalDateTime.now()
       withCallTransformer<ReleaseDetailsEvent>(
         Xtag(
@@ -8548,7 +8544,7 @@ class OffenderEventsTransformerTest {
           ),
         ),
       ) {
-        assertThat(eventType).isEqualTo(expectedEventType)
+        assertThat(eventType).isEqualTo(xtagEventType)
         assertThat(nomisEventType).isEqualTo(xtagEventType)
         assertThat(eventDatetime).isEqualTo(now)
         assertThat(bookingId).isEqualTo(12345)

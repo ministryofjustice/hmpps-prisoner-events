@@ -1962,7 +1962,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
   )
 
   private fun releaseDetailsEventOf(xtag: Xtag) = ReleaseDetailsEvent(
-    eventType = xtag.eventType!!.removePrefix("OFFENDER_"),
+    eventType = xtag.eventType,
     nomisEventType = xtag.eventType,
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
