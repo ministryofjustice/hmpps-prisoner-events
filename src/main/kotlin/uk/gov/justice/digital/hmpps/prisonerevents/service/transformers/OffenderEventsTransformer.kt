@@ -418,7 +418,7 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
 
         "BOOKING_STATUS-INSERTED", "BOOKING_STATUS-UPDATED" -> bookingStatusEventOf(xtag)
 
-        "RELEASE_DETAILS-INSERTED", "RELEASE_DETAILS-UPDATED", "RELEASE_DETAILS-DELETED" -> releaseDetailsEventOf(xtag)
+        "OFFENDER_RELEASE_DETAILS-INSERTED", "OFFENDER_RELEASE_DETAILS-UPDATED", "OFFENDER_RELEASE_DETAILS-DELETED" -> releaseDetailsEventOf(xtag)
 
         else -> OffenderEvent(
           eventType = xtag.eventType,
@@ -1962,11 +1962,11 @@ class OffenderEventsTransformer(@Value("\${aq.timezone.daylightsavings}") val aq
   )
 
   private fun releaseDetailsEventOf(xtag: Xtag) = ReleaseDetailsEvent(
-    eventType = xtag.eventType,
+    eventType = xtag.eventType!!.removePrefix("OFFENDER_"),
     nomisEventType = xtag.eventType,
     eventDatetime = xtag.nomisTimestamp,
     bookingId = xtag.content.p_offender_book_id!!.toLong(),
-    offenderIdDisplay = xtag.content.p_offender_id_display!!,
+    offenderIdDisplay = null,
     auditModuleName = xtag.content.p_audit_module_name,
   )
 
